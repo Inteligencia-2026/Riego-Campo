@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Riego en campo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12402c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Riego">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><button id="atras" aria-label="Volver" hidden>‹</button><h1 id="titulo">Riego en campo</h1><span id="senal" role="status"></span></header>
+<p id="franja" hidden></p>
+<main id="vista" tabindex="-1"></main>
+<nav id="nav" hidden><a href="#/">Lotes</a><a href="#/registros">Registros<b id="cuenta" hidden></b></a><a href="#/ajustes">Ajustes</a></nav>
+<script src="motor.js"></script><script src="datos.js"></script><script src="registro.js"></script><script src="config.js"></script><script src="github.js"></script><script src="app.js"></script>
+</body>
+</html>

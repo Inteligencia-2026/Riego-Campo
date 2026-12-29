@@ -1,0 +1,10 @@
+{
+  "name": "Riego en campo", "short_name": "Riego", "lang": "es", "start_url": "./", "scope": "./", "id": "./",
+  "description": "Registro de humedad de suelo y riegos, con la recomendación de cada lote.",
+  "display": "standalone", "orientation": "portrait", "background_color": "#12402c", "theme_color": "#12402c",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
