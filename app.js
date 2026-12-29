@@ -71,7 +71,7 @@
     entrada() {
       const p = cola.filter(q => q.estado === 'pendiente' && !q.demo).length;
       return ['Riego en campo', `<p>Registre la humedad del suelo y los riegos, y vea cuándo y cuánto regar cada lote. Funciona sin señal.</p>${p && !conf ? `<p class="hecho">Hay ${p} registro${p > 1 ? 's' : ''} sin enviar en este teléfono. Se enviará${p > 1 ? 'n' : ''} al entrar.</p>` : ''}
-        <form id="f">${directo ? '<label>Su nombre<input name="nombre" autocomplete="name" maxlength="60" required></label>' : ''}<label>${directo ? 'Clave' : 'Código'} de acceso <small>Lo entrega el encargado</small><input name="clave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+        <form id="f">${directo ? '<label>Su nombre<input name="nombre" autocomplete="name" maxlength="60" required></label>' : ''}<label>${directo ? 'Clave' : 'Código'} de acceso <small>${directo ? 'La' : 'Lo'} entrega el encargado</small><input name="clave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
         <p class="error" role="alert"></p><button class="b">Entrar</button></form><button class="b s" id="demo">Probar con datos inventados</button>
         <p class="m">La primera vez necesita señal.</p>`, v => {
         v.querySelector('#demo').onclick = () => { demo = true; calcular(); ir('#/'); };
