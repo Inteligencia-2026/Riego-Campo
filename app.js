@@ -1,6 +1,6 @@
 // App de campo. Calcula en el teléfono con la última copia de los datos y guarda cada registro hasta poder enviarlo.
 (() => {
-  const M = Motor, D = Datos, directo = RIEGO.modo === 'github';
+  const M = Motor, D = Datos, directo = RIEGO.modo !== 'servidor';
   const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const n = (x, d = 0) => Number.isFinite(x) ? x.toLocaleString('es-CR', { maximumFractionDigits: d }) : '', dma = f => f.split('-').reverse().join('/');
   const hora = () => new Date().toTimeString().slice(0, 5), H = () => M.hoyLocal();
@@ -165,7 +165,8 @@
     const v = !dentro ? 'entrada' : ['lote', 'humedad', 'riego', 'registros', 'ajustes', 'personas'].includes(p) ? p : 'lotes';
     if (v !== 'lote' || hecho !== clave) hecho = null;
     const [t, h, f] = pantallas[v](clave, hecho), m = $('#vista'); $('#titulo').textContent = t; m.innerHTML = h; f?.(m);
-    $('#nav').hidden = !dentro; $('#atras').hidden = !dentro || ['lotes', 'registros', 'ajustes'].includes(v);
+    // En los formularios el menú taparía «Guardar» al abrirse el teclado.
+    $('#nav').hidden = !dentro || ['humedad', 'riego', 'personas'].includes(v); $('#atras').hidden = !dentro || ['lotes', 'registros', 'ajustes'].includes(v);
     $('#atras').onclick = () => ir(v === 'lote' ? '#/' : v === 'personas' ? '#/ajustes' : '#/lote/' + k);
     document.querySelectorAll('nav a').forEach((a, i) => { const s = ['lotes', 'registros', 'ajustes'][i] === (['lote', 'humedad', 'riego'].includes(v) ? 'lotes' : v === 'personas' ? 'ajustes' : v); s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     estado();
@@ -176,6 +177,6 @@
   addEventListener('online', sincronizar); document.addEventListener('visibilitychange', () => { if (!document.hidden) { calcular(); pintarSiLista(); sincronizar(); } });
   (async () => {
     try { [conf, datos, cola] = [await lee('conf') || null, await lee('datos') || null, (await lee('cola') || []).filter(q => !q.demo)]; } catch { problema = 'Este navegador no deja guardar datos. Ábrala fuera del modo privado.'; }
-    calcular(); pintar(); sincronizar(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    calcular(); pintar(); sincronizar(); if (RIEGO.modo !== 'apk' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   })();
 })();
