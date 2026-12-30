@@ -3,7 +3,7 @@
 (() => {
   const limpio = s => String(s ?? '').replace(/[\r\n#<>@`]/g, ' ').trim().slice(0, 80);
   async function gh(ruta, clave, { metodo = 'GET', cuerpo, crudo, signal } = {}) {
-    const r = await fetch(`https://api.github.com/repos/${RIEGO.repo}/${ruta}`, { method: metodo, cache: 'no-store', signal, headers: { authorization: 'Bearer ' + clave, accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }, body: cuerpo && JSON.stringify(cuerpo) });
+    const r = await fetch(`https://api.github.com/repos/${RIEGO.repo}/${ruta}`, { method: metodo, cache: crudo ? 'no-cache' : 'no-store', signal, headers: { authorization: 'Bearer ' + clave, accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' }, body: cuerpo && JSON.stringify(cuerpo) });
     if (r.ok) return { estado: r.status, o: await r.json() };
     const espera = r.status === 429 || (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0');
     return { estado: r.status === 401 ? 401 : 502, o: { error: r.status === 401 ? 'La clave venció, fue retirada o está mal escrita.' : espera ? 'GitHub pidió esperar unos minutos.' : r.status === 403 || r.status === 404 ? (metodo === 'POST' ? 'La clave no tiene permiso para enviar registros. Avise al encargado.' : 'La clave no puede leer los datos, o todavía no se han calculado. Avise al encargado.') : `GitHub respondió ${r.status}. Se intentará de nuevo.` } };

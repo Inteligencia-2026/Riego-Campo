@@ -119,7 +119,7 @@
     const S = (t, cc, pmp, infil) => ({ infil, textura: t, capas: [{ de: 0, a: 30, cc, pmp, da: 1.25, base: 'vol' }, { de: 30, a: 90, cc: cc + 1, pmp: pmp + 1, da: 1.32, base: 'vol' }] });
     const suelos = { 'a-01': S('Franco arcilloso', 36, 21, 8), 'a-02': S('Franco', 30, 15, 13), 'a-03': S('Franco arenoso', 22, 10, 28), 'b-01': S('Franco', 31, 16, 7), 'b-02': S('Arcilloso', 42, 28, 3), 'c-01': S('Franco', 30, 15, 14) };
     const R = (l, n, mm) => ({ lote: l, f: f(n), mm }), riegos = [R('a-01', 17, 105), R('a-02', 9, 23), R('a-02', 5, 23), R('a-02', 2, 23), R('b-01', 12, 23), R('b-01', 9, 23), R('c-01', 5, 11), R('c-01', 3, 11), ...[12, 10, 8, 6, 4, 2].map(n => R('a-03', n, 10))];
-    const K = (l, n, a, b) => ({ id: 'ej' + l + n, lote: l, f: f(n), h: '07:30', m: 'vol', puntos: [{ p: 20, v: a }, { p: 50, v: b }], quien: 'Ejemplo' });
+    const K = (l, n, a, b) => ({ id: 'ej' + l + n, lote: l, f: f(n), h: '07:30', m: 'vol', puntos: [{ p: 20, v: a }, { p: 40, v: b }], quien: 'Ejemplo' });
     return { lotes: Object.fromEntries(lotes.map(l => [id(l.lote), l])), suelos, clima: { ejemplo: dias }, riegos, lecturas: [K('a-01', 6, 29, 31.5), K('a-02', 3, 26, 28), K('a-03', 4, 19, 20.5), K('b-01', 5, 25.5, 28), K('c-01', 1, 25, 27)] };
   }
 

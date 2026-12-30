@@ -142,7 +142,7 @@
     const iH = serie.findIndex(s => s.f === hoy), S = serie[iH], res = { lote, serie, hoy: S, etapa: etapa(c, S.edad), avisos, metodo, sis, cul: c };
     const ls = (lecturas || []).filter(l => l.f <= hoy).map(l => l.f).sort(); res.ultLec = ls[ls.length - 1] || null;
     if (!res.ultLec) avisos.push('Sin lecturas de humedad: el resultado depende solo del balance calculado.');
-    else if (new Set(lecturas.filter(l => l.f === res.ultLec).flatMap(l => l.puntos.map(q => q.p))).size < 2 && S.zr > 0.4) avisos.push('La última lectura tiene una sola profundidad y se aplicó a toda la zona de raíces. Mida al menos a 20 y 50 cm.');
+    else if (new Set(lecturas.filter(l => l.f === res.ultLec).flatMap(l => l.puntos.map(q => q.p))).size < 2 && S.zr > 0.4) avisos.push('La última lectura tiene una sola profundidad y se aplicó a toda la zona de raíces. Mida al menos a 20 y 40 cm.');
     else if (H - num(res.ultLec) > 15) avisos.push(`La última lectura de humedad tiene ${H - num(res.ultLec)} días.`);
     res.perdida = lote.rend > 0 && sEtc ? Math.max(0, c.ky * (1 - sEta / sEtc)) * lote.rend : null;
     res.riegoTotal = sRiego; res.disp = 100 * (1 - S.dr / S.T); res.umbralPct = 100 * (1 - S.umbral / S.T);
