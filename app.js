@@ -148,9 +148,10 @@
     if (r.falta) return `<dl class="r">${fila('Cuándo', '<b>No se puede calcular</b>')}${fila('Falta', esc(r.falta.join(', ')) + '. La base correspondiente se corrige en la PC.')}</dl>`;
     const a = Math.max(0, Math.min(100, r.disp)), t = Math.max(0, Math.min(100, r.umbralPct)), cos = r.lote.cosecha && dma(r.lote.cosecha);
     const barra = `<svg class="agua" viewBox="0 0 328 66" role="img" aria-label="Agua disponible ${n(r.disp)} %. Se riega al llegar a ${n(r.umbralPct)} %."><text x="0" y="13">Agua disponible: ${n(r.disp)} %</text><rect class="t" y="22" width="328" height="18" rx="4"/><rect class="v" y="22" width="${a * 3.28}" height="18" rx="4"/><line x1="${t * 3.28}" x2="${t * 3.28}" y1="18" y2="46"/><text x="${Math.max(60, Math.min(268, t * 3.28))}" y="61" text-anchor="middle">Regar en ${n(r.umbralPct)} %</text></svg>`;
+    const est = r.climaEst ? `<p class="est">Clima estimado desde el ${dma(r.climaEst.ultimo)}. La lluvia sin lectura cuenta como 0 mm.</p>` : '';
     const no = { sin: `El agua alcanza para más de ${r.dias} días, si se mantiene el clima reciente.`, agoste: `Está en agoste: la cosecha prevista es el ${cos}.`, cosechado: `La cosecha prevista era el ${cos}. Si ya se cortó, ponga la fecha de corte nueva en la base de producción.` }[r.estado];
-    if (no) return `<dl class="r">${fila('Cuándo', `<b>${r.estado === 'sin' ? cuando(r) : 'No regar'}</b>`)}${fila('Por qué', no)}</dl>${barra}${avisos}`;
-    return `<dl class="r">${fila('Cuándo', `<b>${cuando(r)}</b>${r.estado === 'fecha' ? `<br>${dma(r.fecha)}` : ''}`)}${fila('Cuánto', `<b>${n(r.bruta)} mm</b><br>${n(r.m3)} m³ en el lote${r.horas ? `, ${n(r.horas, 1)} horas ${r.porPos ? 'por turno o posición' : 'en total'}` : ''}`)}${fila('Cómo', `<ul>${r.como.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`)}</dl>${barra}${avisos}`;
+    if (no) return `${est}<dl class="r">${fila('Cuándo', `<b>${r.estado === 'sin' ? cuando(r) : 'No regar'}</b>`)}${fila('Por qué', no)}</dl>${barra}${avisos}`;
+    return `${est}<dl class="r">${fila('Cuándo', `<b>${cuando(r)}</b>${r.estado === 'fecha' ? `<br>${dma(r.fecha)}` : ''}`)}${fila('Cuánto', `<b>${n(r.bruta)} mm</b><br>${n(r.m3)} m³ en el lote${r.horas ? `, ${n(r.horas, 1)} horas ${r.porPos ? 'por turno o posición' : 'en total'}` : ''}`)}${fila('Cómo', `<ul>${r.como.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`)}</dl>${barra}${avisos}`;
   }
   async function guardar(e, k, nombre) {
     e.preventDefault(); const f = e.target, b = f.querySelector('.b'), er = f.querySelector('.error'); er.textContent = ''; b.disabled = true;

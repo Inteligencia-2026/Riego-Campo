@@ -152,9 +152,14 @@ function documentos(t, filas) {
   return o;
 }
 
+  // Último día a medias: si la ETo del último dato es menos de la cuarta parte del promedio de los 7 anteriores, ese día no se usa.
+  function diaParcial(dias) {
+    const f = Object.keys(dias).sort(), v = f.slice(-8).map(x => M.eto(dias[x], x, M.CFG)?.v), u = v.pop(), a = v.filter(x => x > 0);
+    return a.length >= 3 && u !== undefined && u < a.reduce((s, x) => s + x, 0) / a.length / 4 ? f[f.length - 1] : null;
+  }
   // Documentos guardados {id: datos} -> forma que usa el cálculo.
   function armar(c, o) {
-    if (c === 'clima' || c === 'lluvia') { const r = {}; for (const x of Object.values(o)) Object.assign(r[x.est] ||= {}, x.dias); return r; }
+    if (c === 'clima' || c === 'lluvia') { const r = {}; for (const x of Object.values(o)) Object.assign(r[x.est] ||= {}, x.dias); if (c === 'clima') for (const k in r) { const f = diaParcial(r[k]); if (f) { const { lluvia } = r[k][f]; if (typeof lluvia === 'number') r[k][f] = { lluvia }; else delete r[k][f]; } } return r; }
     if (c === 'riegos') return Object.entries(o).flatMap(([k, x]) => x.dias ? Object.entries(x.dias).flatMap(([f, a]) => a.map(z => ({ id: k, lote: x.lote, f, ...z }))) : [{ ...x, id: k }]);
     if (c === 'lecturas') return Object.entries(o).map(([k, x]) => ({ ...x, id: k }));
     return o;
@@ -193,6 +198,6 @@ function documentos(t, filas) {
     }
     return R;
   }
-  const D = { infilTextura, plantilla, documentos, armar, parametros, calcular, ESQUEMAS, csv, interpretar, id, ejemplo, numero, fecha, cultivo, sistema };
+  const D = { diaParcial, infilTextura, plantilla, documentos, armar, parametros, calcular, ESQUEMAS, csv, interpretar, id, ejemplo, numero, fecha, cultivo, sistema };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else root.Datos = D;
 })(typeof self !== 'undefined' ? self : this);

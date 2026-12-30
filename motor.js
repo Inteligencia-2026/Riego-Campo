@@ -102,12 +102,11 @@
     const lec = {}; for (const l of lecturas || []) (lec[l.f] ||= []).push(l);
     const ini0 = Math.max(ini, num(fechas[0])), ult = num(fechas[fechas.length - 1]);
     if (num(fechas[0]) > ini) avisos.push(`El clima empieza el ${fechas[0]}, después del inicio del cultivo: el balance arranca ahí.`);
-    if (H - ult > 3) avisos.push(`El último dato de clima es del ${fechas[fechas.length - 1]}. Desde entonces uso la ETo media reciente${lluvia ? '' : ' y cero lluvia'}.`);
 
     const serie = [], ult7 = []; let dr = null, huecos = 0, sinLl = 0, sEta = 0, sEtc = 0, sRiego = 0, metodo = '';
     for (let n = ini0; n <= H + dias; n++) {
       const f = iso(n), edad = n - ini, d = clima[f], e = d && eto(d, f, cfg);
-      let et; if (e) { et = e.v; ult7.push(et); if (ult7.length > 7) ult7.shift(); metodo = e.m; } else { et = media(ult7) ?? 5; if (n < H) huecos++; }
+      let et; if (e) { et = e.v; ult7.push(et); if (ult7.length > 7) ult7.shift(); metodo = e.m; } else { et = media(ult7) ?? 5; if (n < H && n <= ult) huecos++; }
       const zr = raiz(c, edad, z), T = taw(cs, zr), kc = kcDia(c, edad), etc = kc * et;
       const raw = lim(c.p + 0.04 * (5 - etc), 0.1, 0.8) * T, umbral = raw * sis.fu;
       if (dr === null) dr = T * cfg.inicial / 100;
@@ -140,9 +139,12 @@
       if (n <= H) { sEta += eta; sEtc += etc; sRiego += rs.reduce((s, r) => s + r.mm, 0); }
       serie.push({ f, edad, et, kc, etc, eta, ll, pe, ri, dr, T, raw, umbral, med, zr, proy: n > H, est: !e });
     }
+    // Clima atrasado: desde el último dato, cada día usa el promedio de los últimos 7 días con datos de la estación.
+    const etoMed = media(ult7), climaEst = H - ult > 1 && etoMed !== null ? { ultimo: iso(ult), eto: +etoMed.toFixed(2), dias: H - ult } : null;
+    if (climaEst) avisos.push(`Clima estimado: el último dato completo es del ${climaEst.ultimo}. Desde entonces uso la ETo promedio de los últimos 7 días con datos (${etoMed.toFixed(1).replace('.', ',')} mm por día)${lluvia ? '' : ' y cero lluvia'}.`);
     if (huecos) avisos.push(`${huecos} día${huecos > 1 ? 's' : ''} sin clima: rellenados con la media de 7 días.`);
     if (sinLl) avisos.push(`${sinLl} de los últimos 30 días sin lectura de lluvia, tomados como 0 mm. Si llovió, el riego recomendado puede ser excesivo.`);
-    const iH = serie.findIndex(s => s.f === hoy), S = serie[iH], res = { lote, serie, hoy: S, etapa: etapa(c, S.edad), avisos, metodo, sis, cul: c };
+    const iH = serie.findIndex(s => s.f === hoy), S = serie[iH], res = { lote, serie, hoy: S, etapa: etapa(c, S.edad), avisos, metodo, sis, cul: c, climaEst };
     const ls = (lecturas || []).filter(l => l.f <= hoy).map(l => l.f).sort(); res.ultLec = ls[ls.length - 1] || null;
     if (!res.ultLec) avisos.push('Sin lecturas de humedad: el resultado depende solo del balance calculado.');
     else if (new Set(lecturas.filter(l => l.f === res.ultLec).flatMap(l => l.puntos.map(q => q.p))).size < 2 && S.zr > 0.4) avisos.push('La última lectura tiene una sola profundidad y se aplicó a toda la zona de raíces. Mida al menos a 20 y 40 cm.');
