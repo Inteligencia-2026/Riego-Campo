@@ -74,22 +74,28 @@
         const c = cols.find(c => !m.includes(c) && [c.k, norm(c.n), sinUni(c.n), ...(c.a || '').split(' ')].some(n => n && (n === x || n === y))); if (c) m[j] = c; });
       const n = m.filter(Boolean).length; if (n > mejor) { mejor = n; hi = i; mapa = m; } });
     const hall = mapa.filter(Boolean), faltan = cols.filter(c => c.r && !hall.includes(c)).map(c => c.n);
-    const extra = (filas[hi] || []).filter((h, j) => String(h ?? '').trim() && !mapa[j]).map(String), buenas = [], errores = [];
+    const extra = (filas[hi] || []).filter((h, j) => String(h ?? '').trim() && !mapa[j]).map(String), buenas = [], errores = [], omitidos = {}; let llenos = 0;
     if (tipo === 'suelos') (filas[hi] || []).forEach((h, j) => { if (mapa[j] && /^(cc|pmp)$/.test(mapa[j].k) && /%|por ?ciento|\/ ?m\b/i.test(h)) faltan.push(`${mapa[j].n} (la columna «${h}» no está en mm de la capa)`); });
     if (tipo === 'riegos' && !hall.some(c => c.k === 'mm' || c.k === 'm3')) faltan.push('Lámina bruta (mm) o Volumen (m3)');
     if (!faltan.length) filas.slice(hi + 1).forEach((f, i) => {
       if (!f.some(v => String(v ?? '').trim())) return; const o = {}; let err = '';
+      if (tipo === 'lotes') { // En barbecho o sin riego no hay nada que recomendar: no son errores.
+        const v = k => f[mapa.findIndex(c => c && c.k === k)], q = /^(barbecho|descanso)/.test(norm(v('cultivo'))) ? 'en barbecho' : /^(sinriego|secano|noriega|ninguno)$/.test(norm(v('sistema'))) ? 'sin riego' : '';
+        if (q) { (omitidos[q] ||= []).push(String(v('lote') ?? '').trim()); return; }
+      }
       mapa.forEach((c, j) => { if (!c) return; const v = CONV[c.t](f[j]); if (typeof v === 'number' && isNaN(v)) err ||= `${c.n}: «${f[j]}» no se entiende`; else if (v === null && c.r) err ||= `${c.n} vacío`; else if (v !== null) o[c.k] = v; });
       if (!err && c0(tipo, o)) err = c0(tipo, o);
-      if (!err && tipo === 'riegos' && o.mm === undefined) { const l = (opc.lotes || {})[id(o.lote)]; if (o.m3 === undefined) err = 'sin lámina ni volumen'; else if (!l) err = `volumen sin área: el lote ${o.lote} no está cargado`; else o.mm = o.m3 / (10 * l.area); }
+      if (!err && tipo === 'riegos' && o.mm === undefined) { const l = (opc.lotes || {})[id(o.lote)]; if (o.m3 === undefined) { if (opc.sinLamina === 'llenar') { o.lleno = true; llenos++; } else err = 'sin lámina ni volumen'; } else if (!l) err = `volumen sin área: el lote ${o.lote} no está cargado`; else o.mm = o.m3 / (10 * l.area); }
       err ? errores.push(`Fila ${hi + i + 2}. ${err}`) : buenas.push(o);
     });
-    const notas = [], rep = tipo === 'clima' ? Object.values(agr(buenas, o => (o.estacion || '') + '|' + o.fecha)).filter(a => a.length > 1).length : 0;
+    const notas = Object.entries(omitidos).map(([q, a]) => `${a.length} lotes ${q}: no entran en el programa.`);
+    if (llenos) notas.push(`${llenos} riegos sin lámina ni volumen: supuse que cada uno llenó el suelo hasta capacidad de campo. Anote los mm o m³ para un cálculo exacto.`);
+    const rep = tipo === 'clima' ? Object.values(agr(buenas, o => (o.estacion || '') + '|' + o.fecha)).filter(a => a.length > 1).length : 0;
     if (rep) notas.push(`${rep} días con varias filas de la misma estación: se resumieron en una. Si los datos ya eran diarios, revise esas filas: la ETo queda sumada.`);
     if (tipo === 'suelos') for (const a of Object.values(agr(buenas, o => id(o.lote)))) if (!a.some(o => o.infil > 0)) {
       const t = [...a].sort((x, y) => x.de - y.de)[0].textura; if (!t) notas.push(`Lote ${a[0].lote}: sin infiltración ni textura en la primera capa.`); else if (infilTextura(t) === null) notas.push(`Lote ${a[0].lote}: no reconozco la textura «${t}». Escríbala completa, por ejemplo franco arcilloso, o ponga la infiltración.`);
     }
-    return { notas, hall: hall.map(c => c.n), faltan, extra, buenas, errores };
+    return { notas, hall: hall.map(c => c.n), faltan, extra, buenas, errores, omitidos: Object.values(omitidos).flat() };
   }
   function c0(t, o) {
     if (t === 'suelos') {
@@ -140,7 +146,7 @@ function documentos(t, filas) {
   if (t === 'suelos') for (const [k, a] of Object.entries(agr(filas, x => id(x.lote)))) { a.sort((x, y) => x.de - y.de); const med = a.map(x => x.infil).find(x => x > 0), i = med || infilTextura(a[0].textura), tx = a.map(x => x.textura).find(Boolean); o.push(['suelos/' + k, { capas: a.map(x => ({ de: x.de, a: x.a, cc: +(x.cc * 10 / (x.a - x.de)).toFixed(3), pmp: +(x.pmp * 10 / (x.a - x.de)).toFixed(3) })), ...(i ? { infil: i } : {}), ...(i && !med ? { infil_ref: true } : {}), ...(tx ? { textura: tx } : {}) }]); }
   if (t === 'clima') for (const [k, a] of Object.entries(agr(filas, x => id(x.estacion || 'principal') + '_' + x.fecha.slice(0, 7)))) o.push(['clima/' + k, { est: id(a[0].estacion || 'principal'), dias: Object.fromEntries(Object.entries(agr(a, x => x.fecha)).map(([f, z]) => [f, resumir(z)])) }, 1]);
   if (t === 'lluvia') for (const [k, a] of Object.entries(agr(filas, x => id(x.pluviometro) + '_' + x.fecha.slice(0, 7)))) { const g = {}; for (const x of a) g[x.fecha] = +((g[x.fecha] || 0) + x.mm).toFixed(2); o.push(['lluvia/' + k, { est: id(a[0].pluviometro), dias: g }, 1]); }
-  if (t === 'riegos') for (const [k, a] of Object.entries(agr(filas, x => id(x.lote) + '_' + x.fecha.slice(0, 7)))) { const g = {}; for (const [f, z] of Object.entries(agr(a, x => x.fecha))) g[f] = z.map(x => ({ mm: x.mm, ...(/^\d\d?:\d\d/.test(x.h || '') ? { h: x.h.slice(0, 5).padStart(5, '0') } : {}) })); o.push(['riegos/' + k, { lote: id(a[0].lote), dias: g }, 1]); }
+  if (t === 'riegos') for (const [k, a] of Object.entries(agr(filas, x => id(x.lote) + '_' + x.fecha.slice(0, 7)))) { const g = {}; for (const [f, z] of Object.entries(agr(a, x => x.fecha))) g[f] = z.map(x => ({ ...(x.lleno ? { lleno: true } : { mm: x.mm }), ...(/^\d\d?:\d\d/.test(x.h || '') ? { h: x.h.slice(0, 5).padStart(5, '0') } : {}) })); o.push(['riegos/' + k, { lote: id(a[0].lote), dias: g }, 1]); }
   // Sensores: un documento por lote y día con la hora más reciente, para no llenar la base.
   if (t === 'lecturas') for (const [k, a] of Object.entries(agr(filas, x => id(x.lote) + '_' + x.fecha))) { const hh = x => (/^\d\d?:\d\d/.test(x.h || '') ? x.h.slice(0, 5).padStart(5, '0') : '12:00'), h = a.map(hh).sort().pop(), z = a.filter(x => hh(x) === h); o.push(['lecturas/sensor_' + k, { lote: id(a[0].lote), f: a[0].fecha, h, m: z[0].metodo || 'vol', quien: 'Sensor', puntos: z.map(x => ({ p: x.prof, v: x.valor })) }]); }
   return o;

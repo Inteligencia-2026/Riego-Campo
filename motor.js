@@ -118,6 +118,9 @@
       const ll = n <= H && mmLl !== null ? mmLl : 0, pe = ll < 0.2 * et ? 0 : ll * cfg.pe;
       const neta = r => r.mm * sis.ef;
       const rs = n <= H ? porDia[f] || [] : [], ls = n <= H ? lec[f] || [] : [];
+      // Riego sin lámina anotada (r.lleno): se supone que llenó la zona de raíces hasta CC, y se anota la lámina que eso equivale.
+      const llenar = (a, d) => { const x = a.filter(r => r.lleno); x.forEach((r, i) => { r.mm = i ? 0 : +(Math.max(0, d - a.filter(q => !q.lleno).reduce((s, q) => s + neta(q), 0)) / sis.ef).toFixed(2); }); };
+      llenar(rs, dr - pe);
       let med = null, ri = rs.reduce((s, r) => s + neta(r), 0);
       if (ls.length) {
         // Varias lecturas el mismo día: manda la hora más reciente; las de esa hora se promedian.
@@ -128,7 +131,7 @@
           const hh = +h.slice(0, 2) + h.slice(3, 5) / 60, m = lim(deficit(ps, cs, zr), 0, T), w = cfg.peso / 100;
           const antes = rs.filter(r => r.h && r.h <= h).reduce((s, r) => s + neta(r), 0);
           const modelo = lim(Math.max(0, dr - pe - antes) + eta * (1 - lim((18 - hh) / 12, 0, 1)), 0, T);
-          med = m;
+          med = m; const tras = rs.filter(r => !(r.h && r.h <= h)); if (tras.some(r => r.lleno)) { llenar(tras, m); ri = antes + tras.reduce((s, r) => s + neta(r), 0); }
           // Riegos sin hora se toman como posteriores a la lectura.
           dr = lim(w * m + (1 - w) * modelo - (ri - antes) + eta * lim((18 - hh) / 12, 0, 1), 0, T);
         }
